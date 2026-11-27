@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -26,10 +27,22 @@ _pushing = False
 _app_start_time = int(time.time())
 _current_state = "deckBrowser"
 _heartbeat_thread = None
+DEFAULT_MIN_SECONDS_BETWEEN_PUSHES = 15
+MAX_PUSH_ATTEMPTS = 3
+RETRY_BASE_SECONDS = 1
 
 
 def _config():
     return mw.addonManager.getConfig(__name__) or {}
+
+
+def _min_interval():
+    raw = _config().get("minSecondsBetweenPushes", DEFAULT_MIN_SECONDS_BETWEEN_PUSHES)
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_MIN_SECONDS_BETWEEN_PUSHES
+    return value if value >= 0 else DEFAULT_MIN_SECONDS_BETWEEN_PUSHES
 
 
 def _get_due_and_done():
@@ -166,17 +179,37 @@ def _collect(status="online"):
 
 def _post(url, token, payload):
     body = json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=body,
-        method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + token,
-        },
-    )
-    with urllib.request.urlopen(request, timeout=5) as response:
-        response.read()
+    delay = RETRY_BASE_SECONDS
+    for attempt in range(1, MAX_PUSH_ATTEMPTS + 1):
+        request = urllib.request.Request(
+            url,
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token,
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                response.read()
+            return
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            # 4xx means the request itself is wrong; retrying will not help.
+            if exc.code != 429 and exc.code < 500:
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+
+        if attempt == MAX_PUSH_ATTEMPTS:
+            raise last_exc
+        print(
+            f"[anki-tracker] push failed (attempt {attempt}/{MAX_PUSH_ATTEMPTS}): "
+            f"{last_exc}; retrying in {delay:g}s"
+        )
+        time.sleep(delay)
+        delay *= 2
 
 
 def _run_push(url, token, payload):
@@ -203,7 +236,7 @@ def push(force=False, status="online"):
         return
 
     now = time.time()
-    if not force and (now - _last_push) < 2:
+    if not force and (now - _last_push) < _min_interval():
         return
 
     with _push_lock:

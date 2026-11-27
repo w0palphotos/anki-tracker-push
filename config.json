@@ -1,5 +1,5 @@
 {
   "apiUrl": "https://your-site.vercel.app/api/anki",
   "token": "",
-  "minSecondsBetweenPushes": 45
+  "minSecondsBetweenPushes": 15
 }
