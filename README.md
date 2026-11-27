@@ -4,16 +4,28 @@ Pushes your Anki review activity to a tracker API in real time, so your portfoli
 
 Forked from [Monacraft/AnkiDiscord](https://github.com/Monacraft/AnkiDiscord). Discord RPC (`pypresence`) was removed; updates are now plain HTTP POSTs.
 
-## Quick start
+## Install on your Anki PC
+
+Copy this **whole folder** into Anki's add-ons directory. Keep the folder name
+`anki-tracker-push` — the add-on looks up its config by module name.
 
 ```sh
-# 1. Install into Anki
+# Linux
 cp -r . ~/.local/share/Anki2/addons21/anki-tracker-push
 
-# 2. Restart Anki, then open config
-#    Tools -> Add-ons -> Anki Tracker Push -> Config
+# macOS
+cp -r . ~/Library/Application\ Support/Anki2/addons21/anki-tracker-push
 
-# 3. Set your endpoint and token
+# Windows (PowerShell)
+Copy-Item -Recurse . "$env:APPDATA\Anki2\addons21\anki-tracker-push"
+```
+
+Or zip the folder (with `__init__.py` at the archive root) and use
+**Tools → Add-ons → Install Add-on from File**.
+
+Restart Anki, then open **Tools → Add-ons → Anki Tracker Push → Config**:
+
+```json
 {
   "apiUrl": "https://your-domain.com/api/anki",
   "token": "your-shared-secret",
@@ -21,7 +33,39 @@ cp -r . ~/.local/share/Anki2/addons21/anki-tracker-push
 }
 ```
 
-Review a card. The push fires within `minSecondsBetweenPushes` seconds.
+Anki saves your edits to `addons21/anki-tracker-push/config.json`. The
+`config.json` in this repository is only the default template.
+
+Use the deployed HTTPS endpoint for `apiUrl`. `http://<host>:5173/api/anki` is
+the Vite dev proxy and works only while `npm run dev` is running on that host;
+`http://<host>:3001/api/anki` is the direct local API. An add-on pointed at a
+stopped dev server simply fails to update the site.
+
+Review a card or open a profile to push. Anki's Debug Console
+(Tools → Debug Console, or View → Developer → Console) shows `[anki-tracker]`
+lines with the result of each attempt.
+
+## Sharing on AnkiWeb
+
+AnkiWeb assigns a numeric add-on code once a package is uploaded; other people
+can then install it with **Tools → Add-ons → Get Add-ons...** and paste that
+code.
+
+Package the files as `anki-tracker-push.ankiaddon`:
+
+```sh
+cd anki-tracker-push
+zip -r ../anki-tracker-push.ankiaddon __init__.py stats.py meta.json config.json
+```
+
+AnkiWeb requires `__init__.py` at the archive root with no wrapping folder, and
+rejects archives containing `__pycache__`. Delete `__pycache__` before zipping.
+Upload the file at https://ankiweb.net/shared/addons/ with your AnkiWeb
+account, choose the supported Anki versions, and AnkiWeb will issue the code.
+
+The add-on needs an `apiUrl` and `token` to push anywhere. Do not ship a
+working token in the package — users configure their own tracker endpoint
+under Tools → Add-ons → Anki Tracker Push → Config.
 
 ## Features
 
@@ -29,7 +73,7 @@ Review a card. The push fires within `minSecondsBetweenPushes` seconds.
 |---|---|
 | Live presence | Reports app state (reviewing, browsing, editing, menus), cards left, cards done today, session start time |
 | Accurate counts | Reads the root deck node to avoid double-counting nested decks |
-| Real-time push | Fires on card answers, state changes, syncs, and a 15 s heartbeat |
+| Real-time push | Fires on card answers, state changes, syncs, and a 15 s heartbeat; private pushes honor `minSecondsBetweenPushes`, with 3 attempts and 1 s/2 s backoff on network failures |
 | Heatmap history | Buckets reviews across 371 days using Anki's `day_cutoff` rollover |
 | Streak logic | Counts consecutive active days; today at 0 does not break the streak |
 | Card inventory | Sends total cards in the collection alongside review history |
@@ -114,6 +158,16 @@ ANKI_TRACKER_TOKEN=your-shared-secret
 
 The API falls back to in-memory mode when the Redis vars are absent, so you can run it with no database if you only need live data while Anki is open.
 
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| "Synced from Anki" date stops advancing | `apiUrl` is unreachable. Check the Debug Console for `[anki-tracker] push failed ... Connection refused` and point the add-on at the deployed HTTPS endpoint or the running local API |
+| `[anki-tracker] Not configured` | The add-on folder was renamed, so Anki cannot find its `config.json` — restore `anki-tracker-push` and re-enter the config |
+| `401 unauthorized` in console | Add-on `token` ≠ server `ANKI_TRACKER_TOKEN`; this error is not retried |
+| `push failed (attempt 1/3) ... retrying` | Transient network/server failure — the add-on retries at 1 s and 2 s; if it never recovers the endpoint is down |
+| Card flips offline while Anki is open | Heartbeats blocked; pushes fire every 15 s and the API marks presence stale after 45 s |
+
 ## Example output
 
 ### Anki closed, stats served from Redis
@@ -128,6 +182,10 @@ The API falls back to in-memory mode when the Redis vars are absent, so you can 
 
 ```sh
 python3 tests/test_stats.py
+python3 -m unittest tests.test_push -v
 ```
 
-Covers bucket boundaries, the 371-day window, empty buckets, and the streak rule (today still empty does not reset yesterday's streak).
+`test_stats.py` covers bucket boundaries, the 371-day window, empty buckets,
+and the streak rule (today still empty does not reset yesterday's streak).
+`test_push.py` covers the configurable throttle, forced pushes, retry/backoff,
+and the no-retry rule for auth errors.

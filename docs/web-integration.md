@@ -22,6 +22,11 @@ the pieces — including the Discord-style presence card — in your own site.
 The add-on **pushes**; the website **polls**. The lab/device running Anki never
 needs to be reachable from the internet — it only makes outbound HTTPS calls.
 
+Point the add-on at the deployed `https://<domain>/api/anki` in normal use.
+`http://<lan-ip>:5173/api/anki` is only the Vite dev proxy used by
+`npm run dev`; it is not a service and disappears when that command stops. The
+direct local API listens on port 3001.
+
 ## Tracker API reference (`api/anki.js`)
 
 A single Vercel serverless function (also runnable locally, see below).
@@ -184,13 +189,16 @@ npm run dev       # vite → :5173, proxies /api/* to :3001
 ```
 
 Point the add-on config at `http://<your-lan-ip>:3001/api/anki` while testing
-(Anki must be able to reach that address), or at your deployed URL.
+(the direct API, with no Vite dependency), or at your deployed URL. Port 5173
+is only the Vite proxy and stops working when `npm run dev` stops.
 
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
 | Card stuck "Waiting for Anki sync" | No push arrived yet — check add-on config (`apiUrl`, `token`) and Anki's console for `[anki-tracker]` lines |
+| "Synced" date frozen / `Connection refused` | Add-on is pushing to a stopped endpoint, often the `:5173` dev proxy — use the deployed HTTPS URL or the live `:3001` API |
+| `push failed (attempt 1/3) ... retrying` | Transient failure — the add-on retries at 1 s and 2 s; 4xx auth errors are never retried |
 | Card flips offline while Anki is open | Heartbeats blocked (network/proxy) — pushes fire every 15 s; API marks stale after 45 s |
 | Heatmap resets after closing Anki | API running in-memory mode — configure Upstash env vars |
 | `401 unauthorized` on push | Add-on `token` ≠ server `ANKI_TRACKER_TOKEN` |
