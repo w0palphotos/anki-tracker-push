@@ -55,7 +55,7 @@ Package the files as `anki-tracker-push.ankiaddon`:
 
 ```sh
 cd anki-tracker-push
-zip -r ../anki-tracker-push.ankiaddon __init__.py stats.py meta.json config.json
+zip -r ../anki-tracker-push.ankiaddon __init__.py stats.py meta.json manifest.json config.json
 ```
 
 AnkiWeb requires `__init__.py` at the archive root with no wrapping folder, and
@@ -66,6 +66,28 @@ account, choose the supported Anki versions, and AnkiWeb will issue the code.
 The add-on needs an `apiUrl` and `token` to push anywhere. Do not ship a
 working token in the package — users configure their own tracker endpoint
 under Tools → Add-ons → Anki Tracker Push → Config.
+
+## Sharing outside AnkiWeb
+
+When you distribute the `.ankiaddon` directly — GitHub releases, your own
+site, or a chat message — the archive must include `manifest.json` at its root.
+It needs at least two keys:
+
+```json
+{
+  "package": "anki-tracker-push",
+  "name": "Anki Tracker Push",
+  "mod": 1795780699
+}
+```
+
+`package` is the folder name Anki installs into, and `name` is what appears in
+Anki's add-on list. `conflicts` (a list of incompatible package names) and
+`mod` (an update timestamp) are optional. Without `manifest.json`, Anki cannot
+give a file-installed add-on a proper name.
+
+Installers use **Tools → Add-ons → Install Add-on from File...** and select the
+`.ankiaddon`. No numeric AnkiWeb code is involved.
 
 ## Features
 
