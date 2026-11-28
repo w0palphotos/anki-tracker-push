@@ -56,6 +56,33 @@ Returns the last pushed state:
 - Responses are edge-cacheable (`Cache-Control: public, s-maxage=5,
   stale-while-revalidate=30`) so traffic spikes don't multiply Redis load.
 
+### `GET /api/anki?format=svg`
+
+Same data, rendered as a standalone SVG card. This is the link to put in a
+README:
+
+```md
+![My Anki reviews](https://your-domain.com/api/anki?format=svg)
+```
+
+| Param | Values | Default | Notes |
+|---|---|---|---|
+| `theme` | `tokyonight`, `dark`, `light` | `tokyonight` | Fixed palette, works on light and dark GitHub themes |
+| `weeks` | `4`–`53` | `53` | Number of heatmap columns |
+| `title` | any text, up to 48 chars | `Anki reviews` | XML-escaped before rendering |
+
+The response is `image/svg+xml` with `Cache-Control: public, max-age=0,
+s-maxage=60, stale-while-revalidate=300`. Before the first push it returns a
+"Waiting for Anki sync" card instead of a 404, so embedding never shows a
+broken image. There is no auth: the card only exposes aggregates (counts,
+streak, card total, sync date, and an online dot).
+
+GitHub proxies README images through `camo.githubusercontent.com`. Let GitHub
+do that from the original URL. Never paste a copied camo URL into a README,
+because its signed path belongs to one render and can expire. The renderer is
+pure SVG: no scripts, fonts, or remote assets, so GitHub's image sanitizer
+keeps it intact.
+
 ### `POST /api/anki`
 
 - Auth: `Authorization: Bearer <ANKI_TRACKER_TOKEN>` (required when the env var
@@ -191,6 +218,11 @@ npm run dev       # vite → :5173, proxies /api/* to :3001
 Point the add-on config at `http://<your-lan-ip>:3001/api/anki` while testing
 (the direct API, with no Vite dependency), or at your deployed URL. Port 5173
 is only the Vite proxy and stops working when `npm run dev` stops.
+
+The SVG renderer is a pure module. Run its tests from `portfolio-web` with
+`node --test scripts/test-anki-card.mjs`. For an HTTP-level check, start the
+dev API with the Redis vars unset so a fixture POST cannot overwrite stored
+stats, then open `http://<your-lan-ip>:3001/api/anki?format=svg`.
 
 ## Troubleshooting
 
