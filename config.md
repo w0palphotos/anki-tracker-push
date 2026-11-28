@@ -6,6 +6,10 @@
 | `token` | Shared secret sent as an `Authorization: Bearer` header | none — required |
 | `minSecondsBetweenPushes` | Minimum seconds between non-forced pushes | `15` |
 
+Install from AnkiWeb with code `697164252`
+(https://ankiweb.net/shared/info/697164252), or copy this folder into Anki's
+add-ons directory.
+
 Anki stores the live config at `addons21/anki-tracker-push/config.json` and
 exposes it under **Tools → Add-ons → Anki Tracker Push → Config**. The
 `config.json` in this repository is only the default template.

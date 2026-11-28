@@ -6,8 +6,24 @@ Forked from [Monacraft/AnkiDiscord](https://github.com/Monacraft/AnkiDiscord). D
 
 ## Install on your Anki PC
 
+### From AnkiWeb
+
+The add-on is published at
+[Anki Tracker Push](https://ankiweb.net/shared/info/697164252). In Anki, open
+**Tools → Add-ons → Get Add-ons...** and paste this code:
+
+```text
+697164252
+```
+
+Anki downloads and installs it. Restart Anki, then set `apiUrl` and `token`
+under **Tools → Add-ons → Anki Tracker Push → Config**. The listing supports
+Anki 2.1.45 through 26.09 and newer.
+
+### From this repository
+
 Copy this **whole folder** into Anki's add-ons directory. Keep the folder name
-`anki-tracker-push` — the add-on looks up its config by module name.
+`anki-tracker-push`, since the add-on looks up its config by module name.
 
 ```sh
 # Linux
@@ -47,9 +63,10 @@ lines with the result of each attempt.
 
 ## Sharing on AnkiWeb
 
-AnkiWeb assigns a numeric add-on code once a package is uploaded; other people
-can then install it with **Tools → Add-ons → Get Add-ons...** and paste that
-code.
+This add-on is published at https://ankiweb.net/shared/info/697164252 with
+code `697164252`. Users install it with **Tools → Add-ons → Get Add-ons...**
+and paste that code. For a fork, upload your own package and AnkiWeb will
+assign a different code.
 
 Package the files as `anki-tracker-push.ankiaddon`:
 
