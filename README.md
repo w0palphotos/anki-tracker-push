@@ -170,11 +170,15 @@ The API also renders the same stats as a self-contained SVG. Paste this in a
 README on any GitHub account and it shows a GitHub-style review heatmap that
 updates whenever the add-on pushes a new session:
 
+Here is the card from my live endpoint:
+
+![Anki review card with a year of activity, totals, streak, and today's count](docs/anki-embed.png)
+
 ```md
-![My Anki reviews](https://your-domain.com/api/anki?format=svg)
+![My Anki reviews](https://w0pal.my.id/api/anki?format=svg)
 ```
 
-Replace `your-domain.com` with the host running `api/anki.js`. The link is
+Swap `w0pal.my.id` for the host running your own `api/anki.js`. The link is
 public and read-only, so no token goes in the URL. Only counts, streak, card
 total, and the sync date are exposed, never card contents.
 
@@ -187,10 +191,10 @@ Optional query parameters:
 | `title` | up to 48 characters | `Anki reviews` |
 
 For example:
-`https://your-domain.com/api/anki?format=svg&theme=dark&weeks=26`.
+`https://w0pal.my.id/api/anki?format=svg&theme=dark&weeks=26`.
 
 GitHub rewrites external image URLs through `camo.githubusercontent.com` on
-its own. Use the original `https://your-domain.com/...` URL in your Markdown.
+its own. Use the original `https://w0pal.my.id/...` URL in your Markdown.
 A copied camo URL contains a signed, per-render path and can stop resolving,
 so it is not a good link to share. The SVG is cached at the edge for 60
 seconds, so a new push shows up on the next render after that window plus

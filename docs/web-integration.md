@@ -62,8 +62,12 @@ Same data, rendered as a standalone SVG card. This is the link to put in a
 README:
 
 ```md
-![My Anki reviews](https://your-domain.com/api/anki?format=svg)
+![My Anki reviews](https://w0pal.my.id/api/anki?format=svg)
 ```
+
+The card I use on my GitHub profile:
+
+![Anki review card with a year of activity, totals, streak, and today's count](anki-embed.png)
 
 | Param | Values | Default | Notes |
 |---|---|---|---|
